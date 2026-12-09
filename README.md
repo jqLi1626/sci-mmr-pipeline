@@ -147,7 +147,7 @@ The [questions and reference metadata](https://huggingface.co/datasets/sleepyxia
 are available on Hugging Face. The
 [annotated dataset](https://huggingface.co/datasets/sleepyxiaoli/Sci-MMR-annotations)
 contains reference images, gold answers, argument graphs, and evidence-region
-annotations; access requests are reviewed manually.
+annotations. Both datasets are publicly available for direct download.
 
 After downloading the annotated repository, pass its `qa/` directory to
 `python -m scimmr.inference run --input-dir <downloaded-repository>/qa`
