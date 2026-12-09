@@ -162,7 +162,7 @@ class ExportHfReleaseTests(unittest.TestCase):
             "selected_reference_ids": ["image_1"],
             "nodes": [
                 {"id": "claim_1", "type": "claim", "label": "The claim"},
-                {"id": "evidence_1", "type": "evidence", "label": "The evidence"},
+                {"id": "evidence_1", "type": "evidence", "label": "The evidence", "visual_support_status": "supported"},
                 {"id": "image_1", "type": "figure_ref", "label": "The figure"},
             ],
             "edges": [
@@ -289,6 +289,11 @@ class ExportHfReleaseTests(unittest.TestCase):
             samples = load_samples_from_qa_json(qa_path)
             self.assertEqual(samples[0][0].standard_answer, "It shows the result.")
             self.assertEqual(samples[0][0].required_evidence_nodes, ["evidence_1"])
+            for path in (output / "restricted_candidate").rglob("*"):
+                if path.suffix in {".json", ".jsonl"}:
+                    self.assertNotIn('"visual_support_status"', path.read_text(), str(path))
+            evidence = json.loads((output / "restricted_candidate/metadata/evidence_nodes.jsonl").read_text())
+            self.assertEqual(evidence["visual_evidence_text"], "The plotted value rises.")
 
     def test_release_ids_link_all_tables_without_collection_names(self) -> None:
         with tempfile.TemporaryDirectory() as tmpdir:

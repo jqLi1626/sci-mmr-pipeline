@@ -306,6 +306,14 @@ def _write_jsonl(path: Path, rows: Iterable[dict[str, Any]]) -> None:
             handle.write(json.dumps(row, ensure_ascii=False, separators=(",", ":")) + "\n")
 
 
+def _release_record(value: Any) -> Any:
+    if isinstance(value, dict):
+        return {key: _release_record(child) for key, child in value.items() if key != "visual_support_status"}
+    if isinstance(value, list):
+        return [_release_record(child) for child in value]
+    return value
+
+
 def _write_pipeline_qa(
     root: Path,
     tasks: list[dict[str, Any]],
@@ -333,7 +341,7 @@ def _write_pipeline_qa(
             raise ValueError(f"invalid candidate directory name: {candidate_id}")
         # Candidates from one paper share the article directory used by batch execution.
         path = root / "qa" / f"article_{article_index:04d}" / candidate_id / "multihop_qa_output.json"
-        graph = json.loads(json.dumps(graph_by_task[task["id"]]))
+        graph = _release_record(graph_by_task[task["id"]])
         references = {row["reference_id"]: row for row in task["references"]}
         for node in graph["nodes"]:
             if node["id"] not in references:
@@ -658,12 +666,12 @@ def export(input_zip: Path, output_dir: Path, *, include_media: bool, overwrite:
 
         _write_jsonl(restricted_root / "benchmark.jsonl", restricted_tasks)
         _write_jsonl(restricted_root / "metadata/references.jsonl", references)
-        _write_jsonl(restricted_root / "metadata/graphs.jsonl", graphs)
+        _write_jsonl(restricted_root / "metadata/graphs.jsonl", (_release_record(graph) for graph in graphs))
         _write_pipeline_qa(restricted_root, restricted_tasks, graphs, tables["reasoning_steps"])
         for name, rows in tables.items():
             if name == "references":
                 continue
-            _write_jsonl(restricted_root / f"metadata/{name}.jsonl", rows)
+            _write_jsonl(restricted_root / f"metadata/{name}.jsonl", (_release_record(row) for row in rows))
         _write_jsonl(
             restricted_root / "metadata/media_manifest.jsonl",
             [
