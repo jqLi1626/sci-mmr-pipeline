@@ -1124,7 +1124,7 @@ def _build_reference_rebuild_feedback(
         "Hard constraints for this retry:\n"
         "- The rebuilt graph must be structurally correct before considering coverage or salvage of previous content.\n"
         "- The rebuilt graph is valid only if EVERY figure_ref/table_ref node can be linked to a real parsed candidate.\n"
-        "- Every evidence node must have at least one proven_by edge to figure_ref/table_ref/established_basis.\n"
+        "- Every evidence node must have at least one proven_by edge to figure_ref/table_ref.\n"
         "- Every evidence node must have exactly one figure_ref/table_ref proof anchor.\n"
         "- Do not keep any claim or evidence whose required proof structure cannot be grounded correctly.\n"
         "- Only create figure_ref/table_ref nodes whose citation is explicitly supported by the paper text or the parsed candidate list above.\n"
@@ -1149,7 +1149,7 @@ def _graph_qualification_failures(data: dict[str, Any]) -> list[str]:
     invalid_proven = int(invalid_stats.get("invalid_proven_by_edges") or 0)
     if invalid_proven > 0:
         failures.append(
-            f"{invalid_proven} proven_by edge(s) violate evidence -> figure_ref|table_ref|established_basis or evidence ref-atomicity"
+            f"{invalid_proven} proven_by edge(s) violate evidence -> figure_ref|table_ref or evidence ref-atomicity"
         )
     invalid_other = int(invalid_stats.get("invalid_other_edges") or 0)
     if invalid_other > 0:
@@ -1175,7 +1175,7 @@ def _graph_qualification_failures(data: dict[str, Any]) -> list[str]:
     miss = int(meta.get("evidence_missing_proven_by") or 0)
     if miss > 0:
         failures.append(
-            f"{miss} evidence node(s) have no proven_by edge to figure_ref/table_ref/established_basis"
+            f"{miss} evidence node(s) have no proven_by edge to figure_ref/table_ref"
         )
     miss_ref = int(meta.get("evidence_missing_ref_proven_by") or 0)
     if miss_ref > 0:
@@ -1187,10 +1187,10 @@ def _graph_qualification_failures(data: dict[str, Any]) -> list[str]:
         failures.append(
             f"{multi_ref} evidence node(s) point to multiple figure_ref/table_ref anchors"
         )
-    bad = int(meta.get("evidence_proven_by_non_figure_non_table_non_established") or 0)
+    bad = int(meta.get("evidence_proven_by_non_ref") or 0)
     if bad > 0:
         failures.append(
-            f"{bad} evidence node(s) have proven_by targets outside figure_ref/table_ref/established_basis"
+            f"{bad} evidence node(s) have proven_by targets outside figure_ref/table_ref"
         )
     return failures
 
@@ -1568,7 +1568,7 @@ def _run_argument_extract_impl(
     miss = int(meta.get("evidence_missing_proven_by") or 0)
     if miss > 0:
         logger.warning(
-            "%d evidence node(s) have no `proven_by` edge to figure_ref/table_ref/established_basis",
+            "%d evidence node(s) have no `proven_by` edge to figure_ref/table_ref",
             miss,
         )
     miss_ref = int(meta.get("evidence_missing_ref_proven_by") or 0)
@@ -1583,16 +1583,16 @@ def _run_argument_extract_impl(
             "%d evidence node(s) point to multiple figure_ref/table_ref anchors and violate ref-atomic evidence rules",
             multi_ref,
         )
-    bad = int(meta.get("evidence_proven_by_non_figure_non_table_non_established") or 0)
+    bad = int(meta.get("evidence_proven_by_non_ref") or 0)
     if bad > 0:
         logger.warning(
-            "%d evidence node(s) have proven_by targets that are not figure_ref/table_ref/established_basis",
+            "%d evidence node(s) have proven_by targets that are not figure_ref/table_ref",
             bad,
         )
     orphan_b = int(meta.get("established_basis_without_incoming_support") or 0)
     if orphan_b > 0:
         logger.warning(
-            "%d established_basis node(s) are disconnected from both evidence.proven_by and claim.supported_by",
+            "%d established_basis node(s) are disconnected from claim.supported_by",
             orphan_b,
         )
     bad_sb = int(meta.get("invalid_supported_by_edges") or 0)
@@ -1604,7 +1604,7 @@ def _run_argument_extract_impl(
     bad_pb = int(meta.get("invalid_proven_by_edges") or 0)
     if bad_pb > 0:
         logger.warning(
-            "%d proven_by edge(s) were dropped because they were not evidence -> figure_ref/table_ref/established_basis",
+            "%d proven_by edge(s) were dropped because they were not evidence -> figure_ref/table_ref",
             bad_pb,
         )
     bad_other = int(meta.get("invalid_other_edges") or 0)

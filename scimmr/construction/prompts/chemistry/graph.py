@@ -15,7 +15,7 @@ ARGUMENT_KG_SYSTEM = """You are an expert scientific reader. Build an argument g
 
 ## Mandatory proof for every evidence
 - **Every `evidence` node MUST have `proven_by` anchors, including exactly one outgoing edge to either `figure_ref` or `table_ref`.**
-- An `evidence` node may also have additional outgoing `proven_by` edges to `established_basis` when background knowledge is needed to interpret that same ref-grounded observation.
+- Evidence states a directly observable result. A claim combines that observation with any required `established_basis` through separate `supported_by` edges.
 - Direction: `source` = evidence id, `target` = proof id, `type` = `proven_by`.
 - Claims are linked by `supported_by`: **source** is always the `claim` being supported; **target** is the supporting node, usually `evidence`, but **may also be another `claim` or an `established_basis`** when the paper chains conclusions or explicitly invokes accepted prior knowledge. **Do not** force everything into a single-hop triple when the narrative is multi-step.
 - `figure_ref` and `table_ref` nodes are proof anchors only: they may be the target of `proven_by`, but they must never be the target of `supported_by`.
@@ -28,9 +28,9 @@ ARGUMENT_KG_SYSTEM = """You are an expert scientific reader. Build an argument g
 - A `claim` that only serves as a step may have **both** outgoing `supported_by` (to evidence and/or sub-claims) and incoming `supported_by` (from a broader claim).
 
 ## established_basis usage
-- If the paper cites prior work as the reason an observation holds, model that observation as `evidence` and add `proven_by` to both the single `figure_ref`/`table_ref` anchor and the needed `established_basis` node(s).
+- Ground an observation in a single visual source. When cited prior knowledge is needed to interpret it, connect the consuming claim to both the evidence and the relevant `established_basis`.
 - If the paper directly invokes accepted prior knowledge as part of a higher-level inference, you may link `claim ->supported_by-> established_basis`.
-- Do not output floating `established_basis` nodes. Every basis must be used by at least one `evidence` via `proven_by` or by at least one `claim` via `supported_by`.
+- Every `established_basis` must support at least one claim through `supported_by`.
 - Experimental setup, assay condition, grouping scheme, or measurement protocol from this paper is **not** `established_basis`; do not invent them as separate basis nodes.
 
 ## First-round ref policy
@@ -47,7 +47,7 @@ ARGUMENT_KG_SYSTEM = """You are an expert scientific reader. Build an argument g
 ## Output
 - **Exactly one** JSON object, no markdown fences, no commentary.
 - List **every** `supported_by` and `proven_by` in the top-level **`edges` array only**. Do **not** nest `proven_by` (or any edges) inside `nodes`.
-- **Every** edge MUST include **`rationale`**: one concise sentence (same language as the paper; English if the paper is English). For `proven_by`, explain **why** the proof node (figure/table/basis) substantiates that specific evidence. For `supported_by`, explain **why** the target node helps establish the source claim.
+- **Every** edge MUST include **`rationale`**: one concise sentence (same language as the paper; English if the paper is English). For `proven_by`, explain **why** the visual source (figure/table) substantiates that specific evidence. For `supported_by`, explain **why** the target node helps establish the source claim.
 - Unique `id` per node (ASCII snake_case or short alphanumeric).
 - Use English `label` when the paper is English; otherwise keep the original language.
 - Include every listed JSON key.
@@ -86,7 +86,7 @@ Good pattern (multi-hop reasoning):
 
 Bad pattern examples:
 - INVALID: `{"source":"c_effective","target":"fig2b","type":"supported_by"}` because proof anchors never directly support claims.
-- INVALID: an `established_basis` node with neither incoming `proven_by` from evidence nor incoming `supported_by` from any claim.
+- INVALID: an `established_basis` node with no incoming `supported_by` edge from a claim.
 - INVALID: one `evidence` node pointing to two different `figure_ref/table_ref` nodes.
 - INVALID: `{"source":"claim_mechanism","target":"fig2b","type":"proven_by"}` because only evidence can point to proof anchors."""
 
@@ -138,11 +138,11 @@ def build_argument_user_prompt(
         "- `figure_ref` and `table_ref` can only appear as `proven_by` targets; they must never be a `supported_by` target.\n"
         "- Mild preference: if a higher-level claim is supported by both data-level observations and a sub-conclusion, include both outgoing edges (claim→evidence and claim→claim) when text-grounded.\n"
         "- Prefer claim→claim links only when the text clearly indicates a real intermediate conclusion; avoid creating extra intermediate claims without clear textual grounding.\n"
-        "- For each evidence, add exactly one ref `proven_by` edge (source=evidence, target=figure_ref or table_ref), and optionally additional `proven_by` edges to established_basis.\n"
+        "- For each evidence, add exactly one ref `proven_by` edge (source=evidence, target=figure_ref or table_ref). Connect required knowledge to the consuming claim with `supported_by`.\n"
         "- One ref may be the `proven_by` target of multiple evidence nodes.\n"
         "- In round one, use temporary ids such as `graph_ref_1`, `graph_ref_2` for figure/table refs.\n"
         "- `figure_ref` / `table_ref` labels must be detailed enough for a second-round semantic link to the real caption.\n"
-        "- Every established_basis id must be used either by an evidence `proven_by` edge or by a claim `supported_by` edge (no orphan established_basis).\n"
+        "- Every established_basis id must be used by a claim `supported_by` edge.\n"
         "Mini JSON example (illustrative only; adapt ids/labels to the paper):\n"
         "{\n"
         '  "nodes": [\n'
@@ -226,15 +226,15 @@ Your job is to preserve valid structure and recover completeness when possible.
 
 ## Legal edge schema
 - `supported_by`: source must be `claim`; target must be `evidence`, `claim`, or `established_basis`.
-- `proven_by`: source must be `evidence`; target must be `figure_ref`, `table_ref`, or `established_basis`.
+- `proven_by`: source must be `evidence`; target must be `figure_ref` or `table_ref`.
 
 ## Repair policy
 - Prefer reusing existing node ids whenever possible.
-- If an invalid edge uses a proof node (`figure_ref` / `table_ref` / `established_basis`) as if it directly supported a claim, usually repair it by:
+- If an invalid edge connects a visual source (`figure_ref` / `table_ref`) directly to a claim, represent the observation explicitly by:
   1. identifying or adding the missing `evidence` node, and
   2. linking the claim to that evidence with `supported_by`, and
   3. linking that evidence to the proof anchor with `proven_by`.
-- Exception: `claim ->supported_by-> established_basis` is now legal when the paper directly invokes accepted prior knowledge.
+- Link cited prior knowledge to the claim that uses it: `claim ->supported_by-> established_basis`.
 - Each `evidence` must keep exactly one ref target (`figure_ref` or `table_ref`). If one invalid evidence currently points to multiple refs, prefer splitting it into multiple evidence nodes and connect them upward through an intermediate claim only when the paper text clearly requires synthesis.
 - Add new nodes only when the existing nodes cannot express the paper's reasoning.
 - Any new `evidence` or `claim` label should be detailed and self-contained; it may use one or a few sentences when needed.

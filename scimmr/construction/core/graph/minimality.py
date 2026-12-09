@@ -20,7 +20,7 @@ logger = logging.getLogger(__name__)
 MINIMALITY_AUDIT_SYSTEM = """你是科学论证结构审稿人。输入包含论文正文片段（可能截断）与一份 argument graph 的节点与边。
 
 图中节点类型仅为：claim, evidence, figure_ref, table_ref, established_basis。
-边类型仅为：supported_by（claim 指向其支撑的 evidence/claim）、proven_by（evidence 指向图/表/公认依据）。
+边类型仅为：supported_by（claim 指向支撑它的 evidence/claim/established_basis）、proven_by（evidence 指向图/表）。
 
 你的任务：对**列出的每一条边**判断在正文语境下该支撑是否为**必要**，还是**上下文中可删冗余**（去掉后论证仍充分、或明显重复）。
 

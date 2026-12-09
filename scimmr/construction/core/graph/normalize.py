@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-_PROOF_NODE_TYPES = frozenset({"figure_ref", "table_ref", "established_basis"})
+_PROOF_NODE_TYPES = frozenset({"figure_ref", "table_ref"})
 _REF_NODE_TYPES = frozenset({"figure_ref", "table_ref"})
 # 论证图只保留 supported_by / proven_by；松散「关联」边不参与推理与可视化语义。
 _DISALLOWED_EDGE_TYPES = frozenset({"related_to", "related", "related_edge"})
@@ -94,7 +94,7 @@ def _flip_proven_by_if_reversed(
     edges: list[dict[str, Any]],
     node_by_id: dict[str, dict[str, Any]],
 ) -> list[dict[str, Any]]:
-    """Canonical proven_by: source=evidence, target=figure_ref|table_ref|established_basis."""
+    """Canonical proven_by: source=evidence, target=figure_ref|table_ref."""
     evidence_ids = {
         node_id
         for node_id, node in node_by_id.items()
@@ -458,7 +458,7 @@ def normalize_argument_graph(
             "evidence_missing_proven_by": evidence_missing_proof,
             "evidence_missing_ref_proven_by": evidence_missing_ref,
             "evidence_multiple_ref_proven_by": evidence_multiple_refs,
-            "evidence_proven_by_non_figure_non_table_non_established": evidence_bad_proof,
+            "evidence_proven_by_non_ref": evidence_bad_proof,
             "figure_ref_nodes": figure_count,
             "table_ref_nodes": table_count,
             "proof_ref_nodes": figure_count + table_count,

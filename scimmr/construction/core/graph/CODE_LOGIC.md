@@ -67,6 +67,7 @@
 ## 4. 图模块的关键约束
 
 - `evidence -> proven_by -> ref` 是硬约束。
+- `established_basis` 通过 `claim -> supported_by -> established_basis` 参与结论推导；每条视觉 evidence 对应一个图表来源。
 - QA 只消费最终真实 ref，不消费临时 `graph_ref_*`。
 - 最终 ref 节点以真实 candidate 信息为准：
   - `caption_text`

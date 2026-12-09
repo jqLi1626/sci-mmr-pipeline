@@ -28,6 +28,33 @@ from scimmr.construction.core.graph.normalize import normalize_argument_graph, p
 
 
 class NormalizeArgumentGraphTests(unittest.TestCase):
+    def test_knowledge_supports_claims_and_visual_sources_anchor_evidence(self) -> None:
+        doc = normalize_argument_graph(
+            {
+                "nodes": [
+                    {"id": "c1", "type": "claim", "label": "interpretation"},
+                    {"id": "e1", "type": "evidence", "label": "observation"},
+                    {"id": "f1", "type": "figure_ref", "label": "measurement"},
+                    {"id": "k1", "type": "established_basis", "label": "prior knowledge"},
+                ],
+                "edges": [
+                    {"source": "c1", "target": "e1", "type": "supported_by"},
+                    {"source": "c1", "target": "k1", "type": "supported_by"},
+                    {"source": "e1", "target": "f1", "type": "proven_by"},
+                    {"source": "e1", "target": "k1", "type": "proven_by"},
+                ],
+            },
+            article_id="a1", content_list_path="content.json", text_truncated=False,
+            body_char_count=100, reference_inventory_count=1, max_chars_applied=None,
+        )
+        keys = {(edge["source"], edge["target"], edge["type"]) for edge in doc["edges"]}
+        self.assertIn(("c1", "k1", "supported_by"), keys)
+        self.assertIn(("e1", "f1", "proven_by"), keys)
+        self.assertNotIn(("e1", "k1", "proven_by"), keys)
+        self.assertEqual(doc["meta"]["invalid_proven_by_edges"], 1)
+        self.assertEqual(doc["meta"]["evidence_missing_ref_proven_by"], 0)
+        self.assertEqual(doc["meta"]["established_basis_without_incoming_support"], 0)
+
     def test_prune_unclaimed_evidence_nodes_drops_orphan_evidence_and_its_edges(self) -> None:
         data = {
             "nodes": [
@@ -583,7 +610,7 @@ class ReferenceResolutionTests(unittest.TestCase):
                 }
             ],
             body_text="The paper only mentions Table 1 in the main text.",
-            qualification_failures=["1 evidence node(s) have no proven_by edge to figure_ref/table_ref/established_basis"],
+            qualification_failures=["1 evidence node(s) have no proven_by edge to figure_ref/table_ref"],
         )
 
         self.assertIn("graph_ref_2", feedback)
@@ -862,7 +889,7 @@ class ArgumentExtractRetryTests(unittest.TestCase):
                                 "evidence_missing_proven_by": 1,
                                 "evidence_missing_ref_proven_by": 1,
                                 "evidence_multiple_ref_proven_by": 0,
-                                "evidence_proven_by_non_figure_non_table_non_established": 0,
+                                "evidence_proven_by_non_ref": 0,
                             },
                         },
                         {
@@ -872,7 +899,7 @@ class ArgumentExtractRetryTests(unittest.TestCase):
                                 "evidence_missing_proven_by": 0,
                                 "evidence_missing_ref_proven_by": 0,
                                 "evidence_multiple_ref_proven_by": 0,
-                                "evidence_proven_by_non_figure_non_table_non_established": 0,
+                                "evidence_proven_by_non_ref": 0,
                             },
                         },
                         {"nodes": [], "edges": [], "meta": {}},
