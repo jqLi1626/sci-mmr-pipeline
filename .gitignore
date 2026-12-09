@@ -1,0 +1,64 @@
+# Local secrets — never commit
+.env
+.env.local
+.env.*.local
+*.pem
+*.key
+docs/
+.codex
+
+# Run inputs / outputs (not tracked)
+inputs/
+outputs/
+
+# Local dataset and generated artifacts. Keep the directory names available for
+# the documented pipeline, while storing the actual corpus outside Git.
+data/paper_inputs/*
+!data/paper_inputs/.gitkeep
+data/output/*
+!data/output/.gitkeep
+
+# Local archive of historical runs, paper drafts, and other bulky material.
+_local_archive/
+
+# Local manuscript review and annotation workbooks
+/AAAI27_*.md
+/AAAI27_*.html
+/AAAI27_*.xlsx
+
+# Release bundles and compressed run snapshots should stay out of the code repo.
+*.zip
+*.zip.sha256
+*.tar.zst
+/*.pdf
+/*.png
+
+# Local reference corpora and generated artifacts
+tmp/
+paper_write/
+review.md
+evaluation.zip
+run.zip
+.planning/
+.superpowers/
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+.venv/
+venv/
+ENV/
+.agents/
+.claude/
+.pytest_cache/
+
+# IDE / OS
+.idea/
+.vscode/
+*.swp
+.DS_Store
+
+CLAUDE.md

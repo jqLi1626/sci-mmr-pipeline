@@ -1,0 +1,8 @@
+# One article per line for `python -m scimmr.construction batch-graph`.
+# Use either `<discipline>/<article>` or an article id that is unique across
+# the input corpus. Lines beginning with `#` are ignored.
+#
+# Examples:
+# biology/PMC123456
+# chemistry/10.1234/example
+# computer/2603.13398v1

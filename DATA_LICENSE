@@ -1,0 +1,20 @@
+Sci-MMR Dataset License
+
+Copyright (c) 2026 Jiaqiang Li and the Sci-MMR contributors
+
+The original Sci-MMR questions, reference answers, argument-graph annotations,
+evidence annotations, and region annotations are licensed under the Creative
+Commons Attribution 4.0 International License (CC BY 4.0).
+
+License: https://creativecommons.org/licenses/by/4.0/
+Legal code: https://creativecommons.org/licenses/by/4.0/legalcode
+
+Reuse must credit the Sci-MMR authors, cite the associated paper, retain the
+license notice, and indicate changes as required by CC BY 4.0.
+
+Figures, tables, captions, and other third-party materials retain their
+original copyright, attribution, license, and permission notices. Inclusion
+in Sci-MMR does not replace those terms or extend the scope of a source
+permission. Consult the attribution information accompanying each source.
+
+The pipeline software is licensed separately under the MIT License.
